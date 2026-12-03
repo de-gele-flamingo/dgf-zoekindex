@@ -85,12 +85,24 @@ def fetch_blogs():
     return out
 
 
+def has_products(handle):
+    """True als de collectie minstens een product bevat (anders geen zoekresultaat)."""
+    try:
+        d = get(f"{BASE}/collections/{handle}/products.json?limit=1")
+        time.sleep(0.2)
+        return bool(d.get("products"))
+    except (urllib.error.URLError, urllib.error.HTTPError, ValueError):
+        return False
+
 def build(out_path):
     index = []
 
     # Collecties: alle openbare collecties
     colls = paged("collections", "/collections.json")
     for c in colls:
+        if not has_products(c["handle"]):
+            print(f"Overgeslagen (leeg): {c['handle']}", file=sys.stderr)
+            continue
         index.append({
             "type": "collectie",
             "title": c.get("title", ""),
